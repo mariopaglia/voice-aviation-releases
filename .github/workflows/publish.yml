@@ -1,0 +1,28 @@
+# Lives in the public repository, on the branch "incoming". Turns the files delivered there by the private
+# repository into a release, with the permission of the public repository itself.
+name: Publish
+
+on:
+  push:
+    branches: [incoming]
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GITHUB_TOKEN: ${{ github.token }}
+      DOTNET_ROLL_FORWARD: Major
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: |
+          version="$(cat VERSION.txt)"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          dotnet tool install vpk --version 1.2.161 --tool-path ./tools
+          ./tools/vpk '[win]' upload github --channel win --repoUrl "https://github.com/$GITHUB_REPOSITORY" --token "$GITHUB_TOKEN" -o files --publish --releaseName "Voice Aviation $version" --tag "v$version"
